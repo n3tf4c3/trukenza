@@ -51,7 +51,7 @@ O token dá acesso ao túnel: quem o tiver publica qualquer coisa nesses endere�
 
 ## Orange Pi
 
-Em uso desde 2026-11-08, ao lado do Riscote e do XBrainia: conta `codex` (SSH só por chave, `~/.ssh/orangepi5-codex`), projeto em `/home/codex/trukenza`, portas em `127.0.0.1` e entrada pública só pelo túnel. `TRUKENZA_MAX_ROOMS=20` no `.env` do Pi, por prudência, igual ao Riscote, sem medição de carga ainda (uma mesa aberta: servidor com ~42 MB e menos de 1% de CPU). Para atualizar, construir aqui, levar as imagens prontas e carregar lá:
+Em uso desde 2026-11-08, ao lado do Riscote: conta dedicada de deploy (SSH só por chave, `~/.ssh/<chave-deploy>`), projeto em `/home/<DEPLOY_USER>/trukenza`, portas em `127.0.0.1` e entrada pública só pelo túnel. `TRUKENZA_MAX_ROOMS=20` no `.env` do Pi, por prudência, igual ao Riscote, sem medição de carga ainda (uma mesa aberta: servidor com ~42 MB e menos de 1% de CPU). Para atualizar, construir aqui, levar as imagens prontas e carregar lá:
 
 ```powershell
 docker buildx build --platform linux/arm64 --target server -t trukenza-server:arm64 --load .
@@ -60,7 +60,7 @@ docker save --platform linux/arm64 -o trukenza-arm64.tar trukenza-server:arm64 t
 ```
 
 ```powershell
-scp -i ~/.ssh/orangepi5-codex trukenza-arm64.tar compose.yaml codex@192.168.15.7:trukenza/
+scp -i ~/.ssh/<chave-deploy> trukenza-arm64.tar compose.yaml <DEPLOY_USER>@<HOST_IP>:trukenza/
 ```
 
 No Pi (`cd ~/trukenza`): conferir o `sha256sum` contra o do PC, `docker load -i trukenza-arm64.tar && rm trukenza-arm64.tar`, `docker tag trukenza-server:arm64 trukenza-server:latest`, `docker tag trukenza-client:arm64 trukenza-client:latest` e `docker compose --profile dominio up -d --no-build --pull never`. O servidor não grava nada: não há volume. Não usar `TRUKENZA_BIND=0.0.0.0` no Pi.

@@ -107,7 +107,7 @@ O servidor roda `.ts` direto no Node (remoção de tipos, sem build). Em `apps/s
 O Chromium headless renderiza por software (~9 qps com uma aba): a caminhada demora mais do que no aparelho. O passo de animação aceita até 0,1 s por quadro. Não rode scripts inline `node -e` que gravam arquivos e disparam processos (o Windows Defender bloqueia); scripts auxiliares vão em arquivo na pasta temporária.
 
 ## Hospedagem
-No ar no Orange Pi 5 (ao lado do Riscote e do XBrainia), pelo túnel nomeado `trukenza` da Cloudflare: `trukenza.win` → cliente, `play.trukenza.win` → servidor (`docs/docker.md`). Atualizar o Pi é deploy: só com pedido do usuário. Docker Desktop neste PC continua para testes. Portas próprias (2580 e 4180) para conviver com o Riscote (2567 e 4173).
+No ar no Orange Pi 5 (ao lado do Riscote), pelo túnel nomeado `trukenza` da Cloudflare: `trukenza.win` → cliente, `play.trukenza.win` → servidor (`docs/docker.md`). Atualizar o Pi é deploy: só com pedido do usuário. Docker Desktop neste PC continua para testes. Portas próprias (2580 e 4180) para conviver com o Riscote (2567 e 4173).
 
 ## Limites
 - Não contratar serviços nem alterar o DNS de `trukenza.win` sem pedido explícito.
