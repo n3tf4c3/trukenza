@@ -42,10 +42,6 @@ const ZOOM = [0.4, 2.2] as const;
 const PITCH = [-0.9, 1.2] as const;
 const PHI = [0.12, 1.5] as const;
 
-function lerpFrame(a: Frame, b: Frame, k: number): Frame {
-  return { eye: a.eye.clone().lerp(b.eye, k), look: a.look.clone().lerp(b.look, k) };
-}
-
 const clamp = THREE.MathUtils.clamp;
 
 /** Arrastar (mouse ou um dedo) gira; roda do mouse ou dois dedos aproximam. Só com a câmera livre. */
@@ -120,25 +116,34 @@ export function CameraRig({ mode }: { mode: CameraMode }) {
   const dragging = useRef(false);
   const offset = useRef(new THREE.Vector3());
   const spherical = useRef(new THREE.Spherical());
+  // Alvos de trabalho separados dos presets: reutilizados a cada quadro.
+  const desired = useRef<Frame>({ eye: new THREE.Vector3(), look: new THREE.Vector3() });
   useFreeControls(mode === 'livre', dragging);
   useFrame(({ size }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
     const portrait = size.height > size.width;
-    let eye: THREE.Vector3;
-    let target: THREE.Vector3;
+    const eye = desired.current.eye;
+    const target = desired.current.look;
     const closeUp = mode === 'cartas' && localAvatar.sit > 0.9;
     const panorama = mode === 'panorama' && localAvatar.sit > 0.9;
     if (!localAvatar.ready) {
-      eye = ENTRY.eye.clone();
-      target = ENTRY.look.clone();
+      eye.copy(ENTRY.eye);
+      target.copy(ENTRY.look);
     } else {
       // Sentar aproxima a câmera aos poucos, junto com o corpo.
       const seated = portrait ? THIRD_SEATED_PORTRAIT : THIRD_SEATED;
-      const f = panorama ? PANORAMA : closeUp ? (portrait ? CLOSE_UP_PORTRAIT : CLOSE_UP) : lerpFrame(THIRD_STANDING, seated, localAvatar.sit);
+      if (panorama || closeUp) {
+        const f = panorama ? PANORAMA : portrait ? CLOSE_UP_PORTRAIT : CLOSE_UP;
+        eye.copy(f.eye);
+        target.copy(f.look);
+      } else {
+        eye.copy(THIRD_STANDING.eye).lerp(seated.eye, localAvatar.sit);
+        target.copy(THIRD_STANDING.look).lerp(seated.look, localAvatar.sit);
+      }
       // De perto, um leve deslocamento com o ponteiro dá profundidade sem tirar o controle de quem joga.
-      const local = closeUp ? f.eye.clone().add(v(pointer.x * 0.04, pointer.y * 0.02, 0)) : f.eye.clone();
-      eye = local.applyAxisAngle(UP, localAvatar.rot).add(localAvatar.pos);
-      target = f.look.clone().applyAxisAngle(UP, localAvatar.rot).add(localAvatar.pos);
+      if (closeUp) { eye.x += pointer.x * 0.04; eye.y += pointer.y * 0.02; }
+      eye.applyAxisAngle(UP, localAvatar.rot).add(localAvatar.pos);
+      target.applyAxisAngle(UP, localAvatar.rot).add(localAvatar.pos);
     }
     if (mode === 'livre' && localAvatar.ready) {
       // O ajuste do jogador gira o olho em volta do alvo, sem sair do bolicho.
@@ -146,7 +151,7 @@ export function CameraRig({ mode }: { mode: CameraMode }) {
       s.theta += freeCamera.yaw;
       s.phi = clamp(s.phi - freeCamera.pitch, PHI[0], PHI[1]);
       s.radius *= freeCamera.zoom;
-      eye = target.clone().add(offset.current.setFromSpherical(s));
+      eye.copy(target).add(offset.current.setFromSpherical(s));
       eye.set(clamp(eye.x, -ROOM_LIMIT, ROOM_LIMIT), clamp(eye.y, FLOOR_Y, CEILING_Y), clamp(eye.z, -ROOM_LIMIT, ROOM_LIMIT));
     }
     // Arrastando, a câmera acompanha mais depressa a mão de quem gira.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { SCENERIES } from '@trukenza/shared';
 import { setScenery } from '../net';
 import { SceneryPicker } from './Cenarios';
@@ -26,16 +27,21 @@ function startHint(table: TableView): string | null {
 }
 
 export function MesaHud() {
-  const table = useStore((s) => s.table)!;
+  const table = useStore((s) => s.table);
   const me = useStore(selectMe);
-  const { camera, setCamera, quality, setQuality, toasts, reconnecting, character, game } = useStore();
+  const { camera, setCamera, quality, setQuality, toasts, reconnecting, character, game } = useStore(useShallow(s => ({
+    camera: s.camera, setCamera: s.setCamera, quality: s.quality, setQuality: s.setQuality,
+    toasts: s.toasts, reconnecting: s.reconnecting, character: s.character, game: s.game,
+  })));
   const mySeat = me?.seat ?? -1;
   const myTeam = mySeat >= 0 ? teamOfSeat(mySeat) : null;
-  const playing = table.phase === PHASE_PLAYING && game !== null;
+  const playing = table?.phase === PHASE_PLAYING && game !== null;
   const [picking, setPicking] = useState(false);
   const [copied, setCopied] = useState(false);
   const [panelOpen, setPanelOpen] = useState(() => !playing && window.innerWidth > 900);
   useEffect(() => setPanelOpen(!playing && window.innerWidth > 900), [playing]);
+  // A saída/reconexão pode limpar a mesa antes de o pai desmontar o painel.
+  if (!table) return null;
   const isHost = me?.id === table.hostId;
   const waiting = table.phase === PHASE_WAITING;
   const seated = (me?.seat ?? -1) >= 0;
@@ -79,9 +85,12 @@ export function MesaHud() {
             <strong>Som e imagem</strong>
             <OpcoesDicas />
             <ControleSom />
-            <button type="button" aria-pressed={quality === 'alta'} onClick={() => setQuality(quality === 'alta' ? 'baixa' : 'alta')} title="Sombras e resolução">
-              Gráficos: {quality}
-            </button>
+            <div className="grupo graficos" role="group" aria-label="Qualidade dos gráficos">
+              <strong>Gráficos</strong>
+              {([['auto', 'Automático'], ['alta', 'Caprichado'], ['baixa', 'Leve']] as const).map(([id, label]) =>
+                <button key={id} type="button" aria-pressed={quality === id} onClick={() => setQuality(id)}>{label}</button>)}
+              <small>{quality === 'auto' ? 'Recomendado: luz e sombras com resolução adaptável.' : quality === 'alta' ? 'Acabamento extra nos contatos e na luz; exige mais do aparelho.' : 'Prioriza fluidez, mantendo personagens e cartas completos.'}</small>
+            </div>
             <div className="grupo camera" role="group" aria-label="Câmera">
               <strong>Câmera</strong>
               <button type="button" aria-pressed={camera === 'livre'}

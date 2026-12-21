@@ -1363,3 +1363,6 @@ button.principal[aria-pressed='true'] {
     transition: none;
   }
 }
+.graficos { flex-wrap: wrap; }
+.graficos > strong, .graficos > small { flex-basis: 100%; }
+.graficos > small { font-size: .75rem; line-height: 1.4; opacity: .85; }

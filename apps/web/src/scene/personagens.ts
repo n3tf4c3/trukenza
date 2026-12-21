@@ -10,7 +10,7 @@ import { finishCharacter } from './acabamento';
  * nos grupos que já anima.
  */
 
-export const PERSONAGENS_URL = '/modelos/personagens.glb?v=sinais-1';
+export const PERSONAGENS_URL = '/modelos/personagens.glb?v=malha-leve-1';
 const DRACO = '/draco/';
 
 /** Raio da cabeça de cada um (o mesmo do script do Blender): posiciona cabeça, olhos e etiqueta. */

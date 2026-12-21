@@ -7,6 +7,8 @@ import { useStore } from '../store';
 import { CHAIR_RADIUS, polar, seatAngle } from './layout';
 import { barkeepPose, barkeepYaw, dogPose, dogYaw } from './figurantes';
 import { addRim, finishSurface } from './acabamento';
+import { modelInstance } from './modelInstance';
+import { bolichoShadowVolume, pruneStaticShadows } from './shadowBudget';
 import {
   brickMaps,
   burlapMaps,
@@ -91,7 +93,7 @@ export function dress(root: THREE.Object3D, shadows: { cast: boolean; receive: b
 export function useBolicho() {
   const gltf = useGLTF(BOLICHO_URL, DRACO);
   return useMemo(() => {
-    // Os primitives passam a pertencer à cena R3F; o índice do GLTF continua estável ao remontar.
+    // Moldes do cache: só clones são montados na cena, sem mover ou esconder estes nós.
     const cenario = gltf.nodes.cenario!;
     const brilhos = gltf.nodes.brilhos!;
     const cadeira = gltf.nodes.cadeira!;
@@ -106,7 +108,13 @@ export function useBolicho() {
 
 /** O cenário fixo e o que brilha. O fogo tremula; os lampiões respiram de leve. */
 export function Bolicho() {
-  const { cenario, brilhos } = useBolicho();
+  const models = useBolicho();
+  const cenario = useMemo(() => {
+    const instance = modelInstance(models.cenario);
+    pruneStaticShadows(instance, bolichoShadowVolume);
+    return instance;
+  }, [models.cenario]);
+  const brilhos = useMemo(() => modelInstance(models.brilhos), [models.brilhos]);
   const flames = useMemo(() => {
     const list: THREE.MeshStandardMaterial[] = [];
     brilhos.traverse((o) => {
@@ -126,11 +134,11 @@ export function Bolicho() {
     });
   });
   return (
-    <>
+    <group dispose={null}>
       <primitive object={cenario} />
       <primitive object={brilhos} />
       <Figurantes />
-    </>
+    </group>
   );
 }
 
@@ -158,7 +166,7 @@ const FIGURE_NODES = ['bolicheiro', 'bolicheiro_braco', 'bolicheiro_cabeca', 'ca
 function Figurantes() {
   const gltf = useGLTF(BOLICHO_URL, DRACO);
   const parts = useMemo(() => {
-    const nodes = Object.fromEntries(FIGURE_NODES.map((name) => [name, gltf.nodes[name]!])) as Record<(typeof FIGURE_NODES)[number], THREE.Object3D>;
+    const nodes = Object.fromEntries(FIGURE_NODES.map((name) => [name, modelInstance(gltf.nodes[name]!)])) as Record<(typeof FIGURE_NODES)[number], THREE.Object3D>;
     for (const node of Object.values(nodes)) dress(node, { cast: true, receive: true });
     // Rosto do bolicheiro: gira para os lados e depois inclina, sem entortar o pescoço.
     nodes.bolicheiro_cabeca.rotation.order = 'YXZ';

@@ -74,6 +74,10 @@ const CUP_REST = new THREE.Vector3(CUP_SIDE, TABLE_HEIGHT, -(CHAIR_RADIUS - CUP_
 /** Intervalo entre ações ociosas de um mesmo personagem, em segundos. */
 const IDLE_GAP: readonly [number, number] = [7, 19];
 const scratch = new THREE.Vector3();
+// As poses têm campos fixos: descobrir as chaves uma vez evita arrays por personagem/quadro.
+const IDLE_KEYS = Object.keys(idlePose(undefined, 0)) as (keyof ReturnType<typeof idlePose>)[];
+type ActingPose = ReturnType<typeof characterGesture> & { think: number };
+const ACTING_KEYS = Object.keys({ ...characterGesture('neymt', undefined, 0), think: 0 }) as (keyof ActingPose)[];
 
 /**
  * Caminho até o destino, calculado uma vez por destino. Entre dois pontos fora do anel com o trecho
@@ -102,6 +106,7 @@ function angleLerp(from: number, to: number, k: number): number {
 
 export function Character(props: CharacterProps) {
   const { character, target, seatTarget, startAtTarget } = props;
+  const destination = useMemo(() => new THREE.Vector3(...target.position), [target.position[0], target.position[1], target.position[2]]);
   const parts = useCharacterParts(character);
   const root = useRef<THREE.Group>(null);
   const hips = useRef<THREE.Group>(null);
@@ -129,7 +134,7 @@ export function Character(props: CharacterProps) {
     sit: startAtTarget && seatTarget ? 1 : 0,
     path: [] as THREE.Vector3[],
     /** Destino para o qual `path` foi calculado. */
-    planned: startAtTarget ? target.position.join() : '',
+    planned: startAtTarget ? destination : null as THREE.Vector3 | null,
     walk: 0,
     stride: 0,
     speed: 0,
@@ -145,10 +150,9 @@ export function Character(props: CharacterProps) {
     // Até 0,1 s por quadro: em aparelho fraco (10 qps) o andar não fica em câmera lenta.
     const dt = Math.min(rawDt, 0.1);
     const a = anim.current;
-    const key = target.position.join();
-    if (key !== a.planned) {
-      a.planned = key;
-      a.path = planPath(a.pos, new THREE.Vector3(...target.position));
+    if (!a.planned?.equals(destination)) {
+      a.planned = destination;
+      a.path = planPath(a.pos, destination);
     }
     const far = a.path.length > 0;
     // Para sair da cadeira, levanta primeiro; para sentar, chega primeiro.
@@ -158,7 +162,7 @@ export function Character(props: CharacterProps) {
 
     let moving = false;
     if (far && a.sit <= 0.02) {
-      const distanceToGoal = a.pos.distanceTo(new THREE.Vector3(...target.position));
+      const distanceToGoal = a.pos.distanceTo(destination);
       a.speed = THREE.MathUtils.damp(a.speed, Math.min(WALK_SPEED, 0.6 + distanceToGoal * 2), 7, dt);
       let budget = a.speed * dt;
       let traveled = 0;
@@ -225,14 +229,14 @@ export function Character(props: CharacterProps) {
     }
     const idleAge = a.idle ? clockNow - a.idle.at : 0;
     const idle = idlePose(a.idle?.kind, idleAge);
-    for (const key of Object.keys(idle) as (keyof typeof idle)[]) desiredGesture[key] += idle[key];
+    for (const key of IDLE_KEYS) desiredGesture[key] += idle[key];
     // Quem tem a vez pensa (depois de um instante, para não estalar em decisões rápidas).
     if (props.active) a.activeSince ||= now;
     else a.activeSince = 0;
     desiredGesture.think = props.active && !gesturing && now - a.activeSince > 700 ? 1 : 0;
     const gesture = acting.current;
     // Um novo canto pode interromper uma reação: mistura as poses em vez de estalar os braços.
-    for (const key of Object.keys(gesture) as (keyof typeof gesture)[]) {
+    for (const key of ACTING_KEYS) {
       gesture[key] = THREE.MathUtils.damp(gesture[key], desiredGesture[key], key === 'think' ? 5 : 18, dt);
     }
     const thinking = thinkingPose(gesture.think, clock.elapsedTime + a.seed);
@@ -385,7 +389,7 @@ export function Character(props: CharacterProps) {
             </group>)}
           </group>
           {!props.isMe && (
-            <Html position={[0, 0.83 + 2 * r, 0]} center distanceFactor={4} zIndexRange={[20, 0]} portal={htmlLayer}>
+            <Html position={[0, 0.83 + 2 * r, 0]} center distanceFactor={4} eps={0.5} zIndexRange={[20, 0]} portal={htmlLayer}>
               <div title={`${props.name} · ${CHARACTERS[character].name}`} className={`etiqueta${props.playing ? ' compacta' : ''}${props.connected ? '' : ' caiu'}${props.active ? ' na-vez' : ''}${props.speakingAt !== null ? ' falando' : ''}`}>
                 <Portrait character={character} size={44} />
                 <div>

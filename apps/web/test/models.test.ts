@@ -38,6 +38,29 @@ test('todos os personagens têm corpo e peças faciais articuladas no GLB entreg
   }
 });
 
+test('o elenco mantém orçamento de geometria mesmo com os membros duplicados na cena', () => {
+  const glb = readFileSync(new URL('../public/modelos/personagens.glb', import.meta.url));
+  const doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8')) as {
+    nodes: { name: string; mesh?: number }[];
+    meshes: { primitives: { indices: number }[] }[];
+    accessors: { count: number }[];
+  };
+  const triangles = (mesh: number) => doc.meshes[mesh]!.primitives.reduce((sum, p) => sum + doc.accessors[p.indices]!.count / 3, 0);
+  const unique = doc.meshes.reduce((sum, _, i) => sum + triangles(i), 0);
+  // Antes: 338.408 triângulos. O limite protege também o custo da sombra, que redesenha os bonecos.
+  assert.ok(unique < 200_000, `elenco com ${unique} triângulos`);
+  assert.ok(glb.length < 1.15e6, `elenco com ${(glb.length / 1e6).toFixed(2)} MB`);
+  for (const id of CHARACTER_IDS) {
+    let total = 0;
+    for (const node of doc.nodes) {
+      if (!node.name.startsWith(`${id}_`) || node.mesh === undefined) continue;
+      const limb = ['braco', 'coxa', 'canela'].includes(node.name.slice(id.length + 1));
+      total += triangles(node.mesh) * (limb ? 2 : 1);
+    }
+    assert.ok(total > 0 && total < 42_000, `${id} completo com ${total} triângulos`);
+  }
+});
+
 test('o bolicho entrega cenário, cadeira e o copo que vai para a mão nos goles', () => {
   const glb = readFileSync(new URL('../public/modelos/bolicho.glb', import.meta.url));
   assert.equal(glb.readUInt32LE(8), glb.length, 'arquivo completo');

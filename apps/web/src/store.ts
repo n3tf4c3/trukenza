@@ -49,7 +49,7 @@ export interface Gesture {
 
 /** Terceira pessoa (a principal): atrás do próprio personagem, vendo todos. Cartas: de perto, em primeira pessoa. */
 export type CameraMode = 'livre' | 'cartas' | 'panorama';
-export type Quality = 'alta' | 'baixa';
+export type Quality = 'auto' | 'alta' | 'baixa';
 
 export interface Toast {
   id: number;
@@ -116,7 +116,7 @@ interface Store {
 
 const NAME_KEY = 'trukenza.nome.v1';
 const CHARACTER_KEY = 'trukenza.personagem.v1';
-const QUALITY_KEY = 'trukenza.qualidade.v1';
+const QUALITY_KEY = 'trukenza.qualidade.v2';
 const SOUND_KEY = 'trukenza.som.v1';
 const VOLUME_KEY = 'trukenza.volume.v1';
 const MUSIC_KEY = 'trukenza.musica.v1';
@@ -141,11 +141,11 @@ function save(key: string, value: string): void {
   }
 }
 
-/** Celular ou tablet começa na qualidade baixa; a escolha fica lembrada. */
+/** Novo padrão automático; preserva a preferência antiga por leve. */
 function initialQuality(): Quality {
   const saved = load(QUALITY_KEY);
-  if (saved === 'alta' || saved === 'baixa') return saved;
-  return window.matchMedia('(pointer: coarse)').matches ? 'baixa' : 'alta';
+  if (saved === 'auto' || saved === 'alta' || saved === 'baixa') return saved;
+  return load('trukenza.qualidade.v1') === 'baixa' ? 'baixa' : 'auto';
 }
 
 function initialVolume(key = VOLUME_KEY, fallback = 0.7): number {

@@ -73,7 +73,7 @@ function grain(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   if (rnd() < 0.35) {
     const kx = x + rnd() * w;
     const ky = y + h * (0.3 + rnd() * 0.4);
-    g.globalAlpha = relief ? 0.6 : 0.35;
+    g.globalAlpha = (relief ? 0.6 : 0.35) * strength;
     g.fillStyle = relief ? gray(80) : dark;
     g.beginPath();
     g.ellipse(kx, ky, 3 + rnd() * 6, 2 + rnd() * 3, 0, 0, Math.PI * 2);
@@ -83,10 +83,10 @@ function grain(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   g.globalAlpha = 1;
 }
 
-/** Tábuas largas do piso: 12 tábuas de 20 cm por repetição de 2,4 m, emendas desencontradas. */
+/** Tábuas largas do piso: oito tábuas de 30 cm por repetição de 2,4 m, emendas desencontradas. */
 export const floorMaps = () =>
-  surface('piso', 1024, 2.4, 11, (g, s, relief, rnd) => {
-    const rows = 12;
+  surface('piso', 512, 2.4, 11, (g, s, relief, rnd) => {
+    const rows = 8;
     const rh = s / rows;
     g.fillStyle = relief ? gray(200) : '#ffffff';
     g.fillRect(0, 0, s, s);
@@ -94,22 +94,22 @@ export const floorMaps = () =>
       let x = -rnd() * s * 0.5;
       while (x < s) {
         const len = s * (0.35 + rnd() * 0.45);
-        const tone = 0.82 + rnd() * 0.22;
+        const tone = 0.91 + rnd() * 0.08;
         g.fillStyle = relief ? gray(190 + rnd() * 30) : `rgb(${255 * tone | 0},${242 * tone | 0},${225 * tone | 0})`;
         g.fillRect(x, r * rh, len, rh);
-        grain(g, x, r * rh, len, rh, rnd, relief, '#3b2414', 1.5);
+        grain(g, x, r * rh, len, rh, rnd, relief, '#3b2414', 0.45);
         // Emenda e pregos.
-        g.fillStyle = relief ? gray(40) : 'rgba(40,22,10,0.8)';
-        g.fillRect(x, r * rh, 2, rh);
+        g.fillStyle = relief ? gray(100) : 'rgba(40,22,10,0.25)';
+        g.fillRect(x, r * rh, 1, rh);
         for (const py of [0.25, 0.75]) {
           g.beginPath();
-          g.arc(x + 8, r * rh + rh * py, 2, 0, Math.PI * 2);
+          g.arc(x + 5, r * rh + rh * py, 0.8, 0, Math.PI * 2);
           g.fill();
         }
         x += len;
       }
-      g.fillStyle = relief ? gray(30) : 'rgba(35,20,10,0.85)';
-      g.fillRect(0, r * rh, s, 3);
+      g.fillStyle = relief ? gray(100) : 'rgba(35,20,10,0.28)';
+      g.fillRect(0, r * rh, s, 1);
     }
   });
 
@@ -230,21 +230,20 @@ export const woodMaps = () =>
       const t = 0.88 + rnd() * 0.16;
       g.fillStyle = relief ? gray(170 + rnd() * 30) : `rgb(${255 * t | 0},${245 * t | 0},${232 * t | 0})`;
       g.fillRect(0, (i * s) / n, s, s / n);
-      grain(g, 0, (i * s) / n, s, s / n, rnd, relief, '#4a2c16');
+      grain(g, 0, (i * s) / n, s, s / n, rnd, relief, '#4a2c16', 0.5);
     }
   });
 
 /** Tampo da mesa de truco: tábuas largas coladas, verniz gasto no meio. */
 export function tableTopMaps(): SurfaceMaps {
-  const maps = surface('tampo', 1024, 3.0, 61, (g, s, relief, rnd) => {
+  const maps = surface('tampo', 512, 3.0, 61, (g, s, relief, rnd) => {
     const n = 7;
     const w = s / n;
     for (let i = 0; i < n; i++) {
       const t = 0.93 + rnd() * 0.07;
       g.fillStyle = relief ? gray(200) : `rgb(${255 * t | 0},${240 * t | 0},${222 * t | 0})`;
       g.fillRect(0, i * w, s, w);
-      grain(g, 0, i * w, s, w, rnd, relief, '#4a2a14', 1.9);
-      grain(g, 0, i * w, s, w, rnd, relief, '#6b3d1c', 1.3);
+      grain(g, 0, i * w, s, w, rnd, relief, '#4a2a14', 0.65);
       g.fillStyle = relief ? gray(110) : 'rgba(60,47,34,0.28)';
       g.fillRect(0, i * w, s, 1.5);
     }
@@ -257,7 +256,7 @@ export function tableTopMaps(): SurfaceMaps {
       g.fillRect(0, 0, s, s);
     }
     // Riscos finos do uso e marcas discretas de copos. A madeira continua sendo protagonista.
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 12; i++) {
       const x = rnd() * s;
       const y = rnd() * s;
       g.strokeStyle = relief ? 'rgba(70,70,70,0.25)' : 'rgba(63,38,21,0.12)';

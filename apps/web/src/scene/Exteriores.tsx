@@ -7,6 +7,7 @@ import { dress } from './Bolicho';
 import { mistTexture, outdoorTexture, waterTexture } from './outdoorTextures';
 import { Petalas } from './Petalas';
 import { Ceu, type SkyLook } from './Ceu';
+import { OUTDOOR_SHADOW, outdoorShadowVolume, outdoorSunPosition, pruneStaticShadows } from './shadowBudget';
 
 function Mist() {
   const group = useRef<THREE.Group>(null);
@@ -96,6 +97,8 @@ export function Exterior({ scenery }: { scenery: OutdoorId }) {
       }
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(movingWater) : movingWater(mesh.material);
     });
+    // A oscilação máxima das folhas é 3,5 cm em cada eixo: 6 cm conserva o movimento inteiro.
+    pruneStaticShadows(scene, outdoorShadowVolume(scenery), 0.06);
     dress(table, { cast: true, receive: true });
     const sea = gltf.nodes[`${scenery}_agua`]?.clone() ?? null;
     if (sea) {
@@ -136,14 +139,15 @@ export function Exterior({ scenery }: { scenery: OutdoorId }) {
 export function OutdoorLights({ scenery, high }: { scenery: OutdoorId; high: boolean }) {
   const night = scenery === 'vegas';
   const park = scenery === 'parque' || scenery === 'paris';
-  const sun: [number, number, number] = park ? [-7, 8, 4] : [5, 10, 6];
+  const sun = outdoorSunPosition(scenery);
   return <>
     <Ceu look={SKY_LOOKS[scenery]} horizon={SKY_COLORS[scenery]} sun={sun} />
     <hemisphereLight args={[night ? '#b9c9ff' : '#e8f4ff', night ? '#6c467c' : '#c3a47c', night ? 1.1 : high ? 0.7 : 0.95]} />
-    <directionalLight position={park ? [-7, 8, 4] : [5, 10, 6]} intensity={night ? 1.4 : 1.6}
+    <directionalLight position={sun} intensity={night ? 1.4 : 1.6}
       color={night ? '#d5ddff' : park ? '#ffe0b2' : '#fff0d5'} castShadow={high}
-      shadow-mapSize={[2048, 2048]} shadow-camera-left={-10} shadow-camera-right={10}
-      shadow-camera-top={10} shadow-camera-bottom={-10} shadow-camera-far={40}
+      shadow-mapSize={[1024, 1024]} shadow-camera-left={OUTDOOR_SHADOW.left} shadow-camera-right={OUTDOOR_SHADOW.right}
+      shadow-camera-top={OUTDOOR_SHADOW.top} shadow-camera-bottom={OUTDOOR_SHADOW.bottom}
+      shadow-camera-near={OUTDOOR_SHADOW.near} shadow-camera-far={OUTDOOR_SHADOW.far}
       shadow-bias={-0.00015} shadow-normalBias={0.035} shadow-radius={4} />
     <directionalLight position={[-5, 3, -4]} intensity={night ? 0.55 : 0.45} color={night ? '#f7b7db' : '#d5e8ff'} />
     {night && <>

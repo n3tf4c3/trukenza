@@ -27,12 +27,23 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-from lib import P, apply_all, box, cyl, export, join, lathe, mat, paint, reset, sphere, srgb, torus  # noqa: E402
+from lib import P, apply_all, box, cyl, export, join, lathe, mat, paint, reset, sphere as full_sphere, srgb, torus  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'apps', 'web', 'public', 'modelos', 'personagens.glb')
 
 reset()
+
+
+def sphere(name, center, radii, material, **kw):
+    """Peças pequenas vistas à distância da mesa: normais suaves sem centenas de faces invisíveis.
+
+    Partes com resolução explícita (crânio, cabelo e detalhes de identidade) conservam seu orçamento.
+    Só o elenco usa esta resolução; o helper dos cenários permanece intacto.
+    """
+    kw.setdefault('segments', 16)
+    kw.setdefault('rings', 12)
+    return full_sphere(name, center, radii, material, **kw)
 
 
 def tube(name, points, radii, material, sides=10, **kw):
@@ -200,10 +211,14 @@ def build(cid, *, shirt, shirt_fn=None, sleeve_fn=None, pants, shoe, body_scale=
         face = join('rosto_unido', h)
         remesh = face.modifiers.new('pele_continua', 'REMESH')
         remesh.mode = 'VOXEL'
-        remesh.voxel_size = 0.011
+        remesh.voxel_size = 0.015
         remesh.use_smooth_shade = True
         smooth = face.modifiers.new('suavizar_pele', 'SMOOTH')
         smooth.factor, smooth.iterations = 0.8, 4
+        # A união por voxels é densa demais para um rosto de poucas dezenas de pixels na mesa.
+        # Simplifica só a pele lisa, antes da pintura; roupas, olhos, aparelho e sinais não passam aqui.
+        simplify = face.modifiers.new('pele_para_jogo', 'DECIMATE')
+        simplify.ratio = 0.55
         face = apply_all([face])[0]
         paint(face, (1, 1, 1))
         h = [face]
@@ -578,7 +593,7 @@ def fusca_head(R, skin):
             continue
         size = 0.033 + 0.004 * math.sin(k * 2.3)
         out.append(sphere('cacho', (x * 0.322, 0.205 + y * 0.285, 0.065 + z * 0.267),
-                          (size, size * 0.9, size), curl if k % 4 == 0 else hair, segments=10, rings=8))
+                          (size, size * 0.9, size), curl if k % 4 == 0 else hair, segments=8, rings=6))
     return out
 
 

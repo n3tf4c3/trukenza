@@ -71,7 +71,9 @@ export function finishCharacter(root: THREE.Object3D): void {
         mat.envMapIntensity = 1.5;
         continue;
       }
-      addRim(mat);
+      mat.roughness = Math.max(mat.roughness, 0.82);
+      mat.envMapIntensity = 0.4;
+      addRim(mat, '#e1e9ff', 0.24);
     }
   });
 }
@@ -79,8 +81,8 @@ export function finishCharacter(root: THREE.Object3D): void {
 /** Brilho das superfícies do cenário, por nome de material (o contrato com os scripts do Blender). */
 const SURFACE_FINISH: Record<string, { roughness?: number; env?: number; metalness?: number }> = {
   // Verniz gasto: o tampo e o piso devolvem um pouco da luz do lampião.
-  tampo: { roughness: 0.46, env: 0.9 },
-  piso: { roughness: 0.62, env: 0.55 },
+  tampo: { roughness: 0.72, env: 0.45 },
+  piso: { roughness: 0.86, env: 0.3 },
   madeira: { roughness: 0.6, env: 0.6 },
   madeira_escura: { roughness: 0.58, env: 0.6 },
   parede: { env: 0.35 },
