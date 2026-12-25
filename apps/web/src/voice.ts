@@ -1,7 +1,7 @@
 import type { CharacterId } from '@trukenza/shared';
 import { useStore } from './store';
 import { REACTIONS, VOICE_LINES, callVoiceStyle } from './performance';
-import { portugueseVoices, SpeechQueue } from './speechQueue';
+import { brazilianVoices, SpeechQueue } from './speechQueue';
 import { playVoiceLine, prepareVoices } from './sound';
 
 const synth = typeof window.speechSynthesis === 'undefined' ? null : window.speechSynthesis;
@@ -88,7 +88,7 @@ const queue = new SpeechQueue({
 });
 
 function refreshVoices(): void {
-  available = portugueseVoices(synth?.getVoices() ?? []);
+  available = brazilianVoices(synth?.getVoices() ?? []);
   useStore.setState({
     voices: available.map(v => ({ id: v.voiceURI, name: v.name })),
     ...(useStore.getState().voiceStatus === 'loading' ? { voiceStatus: 'ready' as const } : {}),

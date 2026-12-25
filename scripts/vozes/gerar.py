@@ -3,7 +3,7 @@
 Entrada: /entrada/catalogo.json (frases e elenco de apps/web/src/performance.ts).
 Saída: /saida/<personagem>.mp3 (todas as falas em sequência) e /saida/falas.json (início e duração).
 """
-import hashlib, json, os, subprocess, tempfile
+import hashlib, json, os, re, subprocess, tempfile
 import numpy as np, soundfile as sf, torch
 from kokoro import KPipeline
 
@@ -11,6 +11,11 @@ SR = 24000
 GAP = 0.3  # silêncio entre falas no arquivo: folga para o atraso do codificador MP3
 catalogo = json.load(open('/entrada/catalogo.json', encoding='utf-8'))
 linhas, elenco, desafios = catalogo['lines'], catalogo['cast'], set(catalogo['challenges'])
+# Texto com acento corrompido ("é" lido como CP850) é soletrado em voz alta: recusa antes de gerar.
+for frases in linhas.values():
+    for frase in frases:
+        if not re.fullmatch(r"[A-Za-zÀÁÂÃÇÉÊÍÓÔÕÚÜàáâãçéêíóôõúü ,.!?'-]+", frase):
+            raise SystemExit(f'Fala com caractere inesperado: {frase!r}')
 pipe = KPipeline(lang_code='p', repo_id='hexgrad/Kokoro-82M')
 
 
