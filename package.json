@@ -2,7 +2,7 @@
   "name": "trukenza",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.4.2",
+  "packageManager": "pnpm@12.10.0",
   "scripts": {
     "web": "pnpm --filter ./apps/web dev",
     "web:build": "pnpm --filter ./apps/web build",
