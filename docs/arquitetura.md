@@ -56,7 +56,7 @@ apps/web               React + React Three Fiber: lobby, HUD e cena 3D; zustand 
 - `App` mostra o lobby ou a mesa; a cena (`scene/MesaScene.tsx`) é `lazy`, então o three só baixa ao entrar.
 - Cenário: o bolicho gaúcho vem de `public/modelos/bolicho.glb`, gerado por `assets/blender/bolicho.py` (sala, balcão com grade, garrafas, lareira, mesa e decoração numa malha só, com sombra de contato assada nos vértices; os brilhos e a cadeira à parte). `scene/Bolicho.tsx` põe as texturas de canvas (`bolichoTextures.ts`) pelo nome do material e faz o fogo tremular. As cadeiras são clones da `cadeira` do modelo, nos lugares de `layout.ts`.
 - Luz (`MesaScene.tsx`): lampião como foco com sombra, fogo, janela e reflexos de ambiente montados com `Lightformer`; pós-processamento só no gráfico alto. O gráfico baixo fica com três luzes, sem sombra nem reflexos.
-- Personagens: peças articuladas de `public/modelos/personagens.glb` (`assets/blender/personagens.py`), encaixadas num esqueleto comum (quadril, coxa/canela, tronco, braços, cabeça, olhos), igual para os quatro. Animações de andar, sentar, levantar, respirar, olhar e piscar valem para todos. A rota até a cadeira contorna a mesa por um anel e é calculada uma vez por destino.
+- Personagens: corpo em malha contínua e peças do rosto em `public/modelos/personagens.glb` (`assets/blender/personagens.py`), vestidos num esqueleto comum criado no cliente (`scene/rig.ts`). Animações de andar, sentar, levantar, respirar, olhar e piscar valem para todos. A rota até a cadeira contorna a mesa por um anel e é calculada uma vez por destino.
 - Câmera (`CameraRig`): terceira pessoa atrás do próprio personagem, seguindo a posição animada dele (de pé no arco de espera, andando até a cadeira, sentado). "Cartas de perto" é a opção em primeira pessoa, só sentado.
 - Mão do jogador: `Hud` do drei com câmera própria, no centro de baixo da tela (no celular, acima da faixa de ações); as cartas dos outros aparecem viradas nas mãos dos personagens.
 - Qualidade: "alta" (sombras, até 2× de resolução, antialias) ou "baixa"; celular começa na baixa; escolha lembrada.
@@ -67,5 +67,5 @@ Feito em 2026-10-24: variante Gaudério (`docs/regras.md`), motor da mão, jogad
 
 1. **Outras modalidades** (quando pedidas): um perfil novo em `config.ts` e o que mudar de regra atrás dele; sala e cliente não mudam.
 2. **Computador mais esperto**: lembrar das cartas já vistas, blefar Envido, jogar com o parceiro → verificar: taxa de vitória contra a versão atual em simulação.
-3. **Personagens com expressão**: as peças do Blender já substituíram as primitivas (2026-10-24); faltam as animações de reação (comemorar, surpresa, frustração, cantar truco) e, se valer a pena, um rig com ossos → verificar: tamanho por personagem e qps num celular intermediário de verdade.
+3. **Personagens com expressão**: as peças do Blender já substituíram as primitivas (2026-10-24); ossos, reações e emoções no rosto entraram em 2026-12-25 → falta verificar: tamanho por personagem e qps num celular intermediário de verdade.
 4. **Publicação** no Orange Pi pelo túnel `trukenza` → verificar: `https://trukenza.win` com dois aparelhos em redes diferentes.

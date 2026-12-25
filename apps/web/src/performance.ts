@@ -82,51 +82,48 @@ function pulse(age: number, attack: number, hold: number, end: number): number {
   return age < attack ? smooth(age / attack) : 1 - smooth((age - hold) / (end - hold));
 }
 
-/** Pose aditiva em segundos: antecipação, acento e retorno suave. Sem acumular rotações. */
+/** Corpo e cabeça no gesto, em segundos: antecipação, acento e retorno suave. As mãos estão em `hands.ts`. */
 export function gesturePose(kind: GestureKind | undefined, age: number) {
-  const pose = { arm: 0, spread: 0, lean: 0, twist: 0, nod: 0, shake: 0, bounce: 0 };
+  const pose = { lean: 0, twist: 0, nod: 0, shake: 0, bounce: 0, shrug: 0 };
   if (!kind || !Number.isFinite(age) || age <= 0 || age >= 1.6) return pose;
   const amount = pulse(age, 0.2, 0.7, 1.6);
   switch (kind) {
     case 'canto': {
-      const prepare = pulse(age, 0.12, 0.15, 0.32);
-      const accent = pulse(age - 0.16, 0.15, 0.65, 1.44);
-      pose.arm = -0.25 * prepare + 1.3 * accent;
-      pose.spread = -0.65 * accent;
-      pose.lean = 0.08 * prepare - 0.14 * accent;
-      pose.twist = -0.08 * accent;
-      pose.nod = -0.16 * accent;
+      // Enche o peito para trás, desce com a mão na mesa e encara.
+      const prepare = pulse(age, 0.16, 0.26, 0.5);
+      const accent = pulse(age - 0.3, 0.16, 0.6, 1.3);
+      pose.lean = 0.16 * prepare - 0.24 * accent;
+      pose.twist = 0.14 * prepare - 0.10 * accent;
+      pose.nod = 0.12 * prepare - 0.10 * accent;
+      pose.shrug = 0.03 * prepare;
       break;
     }
     case 'quero':
-      pose.arm = 0.45 * amount;
       pose.nod = Math.sin(age * 9) * 0.16 * amount;
-      pose.lean = -0.07 * amount;
+      pose.lean = -0.12 * amount;
       break;
     case 'recusa':
-      pose.arm = -0.35 * amount;
-      pose.spread = 0.42 * amount;
-      pose.shake = Math.sin(age * 10) * 0.22 * amount;
-      pose.lean = 0.06 * amount;
+      pose.shake = Math.sin(age * 10) * 0.24 * amount;
+      pose.lean = 0.10 * amount;
+      pose.shrug = 0.035 * amount;
       break;
     case 'jogar': {
       const reach = pulse(age, 0.28, 0.42, 0.85);
-      pose.arm = 0.4 * reach;
-      pose.spread = 0.18 * reach;
-      pose.lean = -0.10 * reach;
-      pose.twist = -0.06 * reach;
+      pose.lean = -0.24 * reach;
+      pose.twist = 0.12 * reach;
+      pose.nod = -0.08 * reach;
       break;
     }
     case 'vaza':
-      pose.arm = 0.6 * amount;
       pose.nod = 0.12 * Math.sin(age * 7) * amount;
+      pose.lean = 0.06 * amount;
       break;
     case 'vitoria':
-      pose.arm = 1.45 * amount;
-      pose.spread = -0.7 * amount;
-      pose.lean = 0.08 * amount;
-      pose.bounce = Math.sin(age * 10) ** 2 * 0.025 * amount;
-      pose.twist = Math.sin(age * 7) * 0.06 * amount;
+      pose.lean = 0.12 * amount;
+      pose.nod = 0.12 * amount;
+      pose.bounce = Math.sin(age * 10) ** 2 * 0.045 * amount;
+      pose.twist = Math.sin(age * 7) * 0.09 * amount;
+      pose.shrug = 0.03 * amount;
       break;
   }
   return pose;

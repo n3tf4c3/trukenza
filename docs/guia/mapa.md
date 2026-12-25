@@ -26,6 +26,9 @@ Regra completa da área; o resumo do que vale para qualquer tarefa está no `AGE
 | Lobby, painel da mesa, retratos 2D | `apps/web/src/ui/` |
 | Cena 3D: mesa, cadeiras, personagens, cartas, câmera, luz | `apps/web/src/scene/` (`MesaScene.tsx`, `Character.tsx`, `CameraRig.tsx`, `Cards.tsx`) |
 | Bolicho gaúcho (cenário, mesa com petiscos, cadeira de palha, copo de cerveja) e suas texturas por nome de material | `assets/blender/bolicho.py` → `apps/web/public/modelos/bolicho.glb`; `scene/Bolicho.tsx`, `scene/bolichoTextures.ts` |
-| Personagens em peças articuladas | `assets/blender/personagens.py` → `apps/web/public/modelos/personagens.glb`; `scene/personagens.ts` |
+| Emoção, mãos, esqueleto e boca dos personagens | `apps/web/src/emotion.ts`, `hands.ts`, `scene/rig.ts`, `scene/mouth.ts` |
+| Palco para conferir personagens (só desenvolvimento) | `apps/web/palco.html`, `apps/web/src/palco.tsx` |
+| Bandeirinhas, varal, tapete e vasos do Bolicho | `apps/web/src/scene/Aconchego.tsx` |
+| Personagens (corpo contínuo e peças do rosto) | `assets/blender/personagens.py` → `apps/web/public/modelos/personagens.glb`; `scene/personagens.ts` |
 | Apoio comum dos scripts do Blender (coordenadas do jogo, primitivas, sombra assada, exportação) | `assets/blender/lib.py` |
 | Testes | `packages/*/test/`, `apps/server/test/` |

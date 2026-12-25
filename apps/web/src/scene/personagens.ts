@@ -1,70 +1,106 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { CharacterId } from '@trukenza/shared';
 import { finishCharacter } from './acabamento';
+import { FaceRelief, Mouth, MOUTH_Y } from './mouth';
+import { buildRig, type Build, type Rig } from './rig';
 
 /**
- * Peças articuladas dos personagens, modeladas no Blender (`assets/blender/personagens.py`) e exportadas
- * em `public/modelos/personagens.glb`. Cada peça nasce no seu ponto de giro; o `Character` só as encaixa
- * nos grupos que já anima.
+ * Personagens modelados no Blender (`assets/blender/personagens.py`, `public/modelos/personagens.glb`): o corpo
+ * numa malha só, vestida no esqueleto de `rig.ts`, e o rosto em peças com a origem no ponto de giro.
  */
 
-export const PERSONAGENS_URL = '/modelos/personagens.glb?v=malha-leve-1';
+export const PERSONAGENS_URL = '/modelos/personagens.glb?v=corpo-continuo-2';
 const DRACO = '/draco/';
 
-/** Raio da cabeça de cada um (o mesmo do script do Blender): posiciona cabeça, olhos e etiqueta. */
-export const HEAD_RADIUS: Record<CharacterId, number> = { neymt: 0.22, presuntinho: 0.25, moleti: 0.22, baiaca: 0.22, luistesoura: 0.23, sardinha: 0.235, gordodofusca: 0.25, tiba: 0.23, negon: 0.30 };
-
-/** Pivôs acompanham a largura de cada corpo, iguais aos da prévia Blender. */
-export const SHOULDER_X = (id: CharacterId) => id === 'gordodofusca' ? 0.35 : id === 'negon' ? 0.23 : 0.27;
-export const HIP_X = (id: CharacterId) => id === 'gordodofusca' ? 0.14 : id === 'negon' ? 0.09 : 0.11;
-
-export interface CharacterParts {
-  tronco: THREE.Object3D;
-  cabeca: THREE.Object3D;
-  olhos: [THREE.Object3D, THREE.Object3D];
-  sobrancelhas: THREE.Object3D;
-  boca: THREE.Object3D;
-  nariz: THREE.Object3D;
-  abertura: THREE.Object3D;
-  braco: [THREE.Object3D, THREE.Object3D];
-  coxa: [THREE.Object3D, THREE.Object3D];
-  canela: [THREE.Object3D, THREE.Object3D];
+/** Uma peça do rosto e a posição de repouso dela em relação ao centro da cabeça. */
+export interface FacePart {
+  node: THREE.Object3D;
+  rest: THREE.Vector3;
 }
 
-/** Clones das peças deste personagem (geometria e materiais compartilhados entre todos os bonecos). */
-export function useCharacterParts(character: CharacterId): CharacterParts {
+/** 0 = esquerda do personagem, 1 = direita. */
+type Pair = [FacePart, FacePart];
+
+export interface CharacterModel {
+  build: Build;
+  rig: Rig;
+  iris: Pair;
+  lidUp: Pair;
+  lidLow: Pair;
+  brow: Pair;
+  nose: FacePart;
+  moustache: FacePart | null;
+  tail: THREE.Object3D | null;
+  mouth: Mouth;
+}
+
+/** Relevo do rosto de cada personagem: calculado uma vez, serve a todos os bonecos iguais. */
+const reliefs = new Map<CharacterId, FaceRelief>();
+
+function reliefOf(character: CharacterId, head: THREE.Object3D, r: number): FaceRelief {
+  let relief = reliefs.get(character);
+  if (!relief) {
+    const skins: { position: ArrayLike<number>; index: ArrayLike<number> }[] = [];
+    head.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !['_pele', '_focinho'].some((s) => (mesh.material as THREE.Material).name === character + s)) return;
+      // O focinho do porco fica acima da boca e não é onde ela assenta; o do gato, sim.
+      if (character === 'presuntinho' && (mesh.material as THREE.Material).name.endsWith('_focinho')) return;
+      skins.push({ position: mesh.geometry.getAttribute('position').array, index: mesh.geometry.index!.array });
+    });
+    const y = MOUTH_Y(character, r);
+    relief = new FaceRelief(skins, r * 0.5, y - r * 0.36, y + r * 0.22);
+    reliefs.set(character, relief);
+  }
+  return relief;
+}
+
+/** Um boneco completo deste personagem (geometria e materiais compartilhados; ossos e boca, próprios). */
+export function useCharacterModel(character: CharacterId): CharacterModel {
   const gltf = useGLTF(PERSONAGENS_URL, DRACO);
-  return useMemo(() => {
-    const take = (part: string) => {
-      const src = gltf.scene.getObjectByName(`${character}_${part}`);
+  const model = useMemo((): CharacterModel => {
+    const find = (part: string) => gltf.scene.getObjectByName(`${character}_${part}`) ?? null;
+    const take = (part: string): THREE.Object3D => {
+      const src = find(part);
       if (!src) throw new Error(`peça ausente no modelo: ${character}_${part}`);
       const copy = src.clone();
       // Os materiais são compartilhados pelos clones: o acabamento entra uma vez em cada.
       finishCharacter(copy);
       copy.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (mesh.isMesh) {
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-        }
+        if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
       });
       return copy;
     };
+    const body = take('corpo');
+    const { ombro, quadril, cabeca } = body.userData as { ombro: number; quadril: number; cabeca: number };
+    const build: Build = { sx: ombro, hx: quadril, r: cabeca };
+    const rig = buildRig(body, build);
+    const head = take('cabeca');
+    rig.headCenter.add(head);
+    const facePart = (part: string): FacePart => {
+      const node = take(part);
+      rig.headCenter.add(node);
+      return { node, rest: node.position.clone() };
+    };
+    const pair = (part: string): Pair => [facePart(`${part}_esq`), facePart(`${part}_dir`)];
+    pair('olho');
+    const mouth = new Mouth(character, build.r, reliefOf(character, head, build.r));
+    rig.headCenter.add(mouth.mesh);
+    const tail = find('cauda') ? take('cauda') : null;
+    if (tail) rig.hips.add(tail);
     return {
-      tronco: take('tronco'),
-      cabeca: take('cabeca'),
-      olhos: [take('olho_esq'), take('olho_dir')],
-      sobrancelhas: take('sobrancelhas'),
-      boca: take('boca'),
-      nariz: take('nariz'),
-      abertura: take('abertura'),
-      braco: [take('braco'), take('braco')],
-      coxa: [take('coxa'), take('coxa')],
-      canela: [take('canela'), take('canela')],
+      build, rig, mouth, tail,
+      iris: pair('iris'), lidUp: pair('palpebra'), lidLow: pair('palpebra_inf'), brow: pair('sobr'),
+      nose: facePart('nariz'), moustache: find('bigode') ? facePart('bigode') : null,
     };
   }, [gltf, character]);
+  useEffect(() => () => {
+    model.rig.dispose();
+    model.mouth.dispose();
+  }, [model]);
+  return model;
 }
 
 useGLTF.preload(PERSONAGENS_URL, DRACO);

@@ -1,3 +1,4 @@
+import type { IdleKind } from './acting';
 import { useStore } from './store';
 import type { SceneryId } from '@trukenza/shared';
 import { BolichoMusic, pluckedString } from './music';
@@ -395,7 +396,7 @@ export function sfx(name: Sfx, delay = 0): void {
 }
 
 /** Sons dos gestos ociosos (mesa viva): o copo sai e volta à mesa, a cadeira range, o leque farfalha. */
-export function idleSound(kind: 'gole' | 'leque' | 'cocar' | 'recostar', distance = 1): void {
+export function idleSound(kind: IdleKind, distance = 1): void {
   if (!ctx || ctx.state !== 'running' || masterLevel() === 0 || document.hidden) return;
   const t = ctx.currentTime + 0.01;
   const g = Math.max(0.25, Math.min(1, 1.6 / Math.max(0.5, distance)));
@@ -405,13 +406,17 @@ export function idleSound(kind: 'gole' | 'leque' | 'cocar' | 'recostar', distanc
       foley('copo', t + 2.05, 0.4 * g);
       return;
     case 'recostar':
+    case 'espreguicar':
       foley('rangido', t + 0.1, 0.35 * g);
       return;
     case 'leque':
       swish(t + 0.15, 0.09, 0.05 * g);
       swish(t + 0.45, 0.08, 0.04 * g);
       return;
-    case 'cocar':
+    case 'tamborilar':
+      for (let i = 0; i < 6; i++) foley('madeira', t + 0.5 + i * 0.2, (i % 3 === 0 ? 0.07 : 0.04) * g);
+      return;
+    default:
       return;
   }
 }
