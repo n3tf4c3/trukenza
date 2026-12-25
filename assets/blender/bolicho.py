@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy  # noqa: E402
 
-from lib import P, srgb, apply_all, bake_ao, box, box_uv, cyl, export, grid, join, lathe, mat, paint, reset, sphere, tint, torus  # noqa: E402
+from lib import P, srgb, apply_all, bake_ao, box, box_uv, cull_hidden, cyl, export, grid, join, lathe, mat, paint, reset, sphere, tint, torus  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'apps', 'web', 'public', 'modelos', 'bolicho.glb')
@@ -630,12 +630,15 @@ figurantes = [
 
 # ---------------------------------------------------------------- montagem, sombra assada e exportação
 cenario = join('cenario', scene_parts)
-box_uv(cenario)
-bake_ao(cenario)
 brilhos = join('brilhos', glow_parts)
-box_uv(brilhos)  # o céu ganha o degradê pela altura, em metros
 cadeira = join('cadeira', chair)
 copo = join('copo', cup)
+# Faces coladas uma contra a outra entre peças (caixa sobre caixa, pé no piso) não aparecem: saem antes da sombra.
+culled = {o.name: cull_hidden(o) for o in (cenario, brilhos, cadeira, copo, *figurantes)}
+print('FACES ESCONDIDAS:', culled)
+box_uv(cenario)
+bake_ao(cenario)
+box_uv(brilhos)  # o céu ganha o degradê pela altura, em metros
 box_uv(cadeira, scale=2.0)
 for o in (brilhos, cadeira, copo, *figurantes):
     o.data.color_attributes.active_color = o.data.color_attributes['Col']

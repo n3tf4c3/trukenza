@@ -220,6 +220,64 @@ def join(name, objs):
     return o
 
 
+def cull_hidden(obj, eps=0.001, step=0.04):
+    """Apaga as faces escondidas entre peças coladas de um mesmo objeto: a face cuja área inteira encosta (até
+    `eps`) em faces de normal oposta. Ela aponta para dentro do sólido vizinho (uma caixa sobre a outra, o fundo do
+    barril no piso) e nunca aparece. A face que só em parte fica coberta continua. Só compara peças do mesmo
+    objeto: cadeira, copo e figurantes mudam de lugar no jogo. Devolve quantas faces saíram."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import tessellate_polygon
+
+    me = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    verts = [v.co.copy() for v in bm.verts]
+    polys = [[v.index for v in f.verts] for f in bm.faces]
+    bvh = BVHTree.FromPolygons(verts, polys, epsilon=0.0)
+    normals = [f.normal.copy() for f in bm.faces]
+
+    def covered(p, fi):
+        n = normals[fi]
+        for co, _, gi, dist in bvh.find_nearest_range(p, eps):
+            if gi is None or gi == fi or normals[gi].dot(n) > -0.999:
+                continue
+            # O ponto mais próximo é o pé da perpendicular: p cai dentro da face vizinha, não na borda dela.
+            if abs(dist - abs((p - co).dot(normals[gi]))) < 1e-6:
+                return True
+        return False
+
+    hidden = []
+    for f in bm.faces:
+        if f.calc_area() < 1e-10:
+            continue
+        c = f.calc_center_median()
+        if not covered(c, f.index):
+            continue
+        cos = [v.co for v in f.verts]
+        ok = True
+        for tri in tessellate_polygon([cos]):
+            a, b, d = (cos[i] for i in tri)
+            k = min(50, max(1, math.ceil(max((b - a).length, (d - b).length, (a - d).length) / step)))
+            for i in range(k + 1):
+                for j in range(k + 1 - i):
+                    p = a + (b - a) * (i / k) + (d - a) * (j / k)
+                    if not covered(c + (p - c) * 0.98, f.index):  # recua da borda, onde as faces só se tocam
+                        ok = False
+                        break
+                if not ok:
+                    break
+            if not ok:
+                break
+        if ok:
+            hidden.append(f)
+    bmesh.ops.delete(bm, geom=hidden, context='FACES')
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return len(hidden)
+
+
 def box_uv(obj, scale=1.0):
     """UV por projeção de caixa no espaço do jogo (1 unidade = 1 m × scale): o jogo põe texturas de madeira,
     tijolo e palha pelo nome do material, sem costuras visíveis em peças retas."""
