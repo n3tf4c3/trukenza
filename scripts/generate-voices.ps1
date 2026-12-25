@@ -8,23 +8,25 @@ $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $destination = Join-Path $repo 'apps\web\public\vozes'
 $work = Join-Path $env:TEMP ('trukenza-vozes-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $cache = if ($ManterCache) { Join-Path $env:TEMP 'trukenza-vozes-cache' } else { Join-Path $work 'cache' }
-New-Item -ItemType Directory -Path (Join-Path $work 'entrada'), $cache, $destination -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $work 'entrada'), (Join-Path $work 'saida'), $cache, $destination -Force | Out-Null
 Push-Location $repo
 try {
-    # O catálogo do jogo é a fonte única das frases. O snippet só imprime JSON; quem grava é este script.
-    $catalog = & node --input-type=module -e "import { VOICE_LINES, VOICE_CAST } from './apps/web/src/performance.ts'; process.stdout.write(JSON.stringify({ lines: VOICE_LINES, cast: VOICE_CAST, challenges: ['truco', 'retruco', 'vale-quatro', 'previa'] }));"
+    # O catálogo do jogo é a fonte única das frases. O Node grava o arquivo: pela saída do PowerShell 5.1 os
+    # acentos se perdem e a voz soletra as palavras.
+    & node (Join-Path $PSScriptRoot 'vozes\catalogo.ts') (Join-Path $work 'entrada\catalogo.json')
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao ler o catálogo de falas.' }
-    [IO.File]::WriteAllText((Join-Path $work 'entrada\catalogo.json'), $catalog, [Text.UTF8Encoding]::new($false))
     docker build -q -t trukenza-vozes:local (Join-Path $PSScriptRoot 'vozes') | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao montar a imagem do gerador.' }
-    Get-ChildItem -LiteralPath $destination -File | Where-Object { $_.Extension -in '.mp3', '.wav', '.json' } | Remove-Item
     docker run --rm `
         -v "$(Join-Path $PSScriptRoot 'vozes'):/scripts:ro" `
         -v "$(Join-Path $work 'entrada'):/entrada:ro" `
-        -v "${destination}:/saida" `
+        -v "$(Join-Path $work 'saida'):/saida" `
         -v "${cache}:/cache" `
         trukenza-vozes:local sh -c "python -I /scripts/gerar.py && python -I /scripts/murmurio.py"
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar as falas.' }
+    # Só troca as falas do jogo depois que todas ficaram prontas.
+    Get-ChildItem -LiteralPath $destination -File | Where-Object { $_.Extension -in '.mp3', '.wav', '.json' } | Remove-Item
+    Copy-Item -Path (Join-Path $work 'saida\*') -Destination $destination
 } finally {
     Pop-Location
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

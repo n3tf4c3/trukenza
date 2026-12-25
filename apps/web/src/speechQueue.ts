@@ -89,9 +89,8 @@ export class SpeechQueue {
   }
 }
 
-export function portugueseVoices<T extends { lang: string; localService: boolean; name: string }>(voices: T[]): T[] {
-  const language = (v: T) => v.lang.toLowerCase().replace('_', '-');
-  return voices.filter(v => /^pt(?:-|$)/.test(language(v))).sort((a, b) =>
-    Number(language(b) === 'pt-br') - Number(language(a) === 'pt-br') ||
+/** Vozes do aparelho em português do Brasil, as locais primeiro. As de Portugal ficam fora: o sotaque destoa da mesa. */
+export function brazilianVoices<T extends { lang: string; localService: boolean; name: string }>(voices: T[]): T[] {
+  return voices.filter(v => /^pt[-_]br\b/i.test(v.lang)).sort((a, b) =>
     Number(b.localService) - Number(a.localService) || a.name.localeCompare(b.name));
 }

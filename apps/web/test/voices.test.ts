@@ -34,6 +34,14 @@ test('cada personagem tem voz própria com todas as falas e variações do catá
   }
 });
 
+test('nenhuma fala sai soletrada: o acento chega inteiro ao sintetizador', () => {
+  // Com o acento corrompido, "Essa é minha!" virava "Essa símbolo de registrado minha": 13 letras em mais de 2 s.
+  const seconds = (call: string, variant: number) => CHARACTER_IDS.map((id) => manifest.characters[id]![call]![variant]![1]);
+  for (const [call, variant, limit] of [['vaza', 0, 1.7], ['mao-perdida', 2, 1.7], ['frase-medo', 0, 1.8], ['frase-blefe', 0, 1.8], ['frase-chora', 0, 2.4]] as const) {
+    assert.ok(Math.max(...seconds(call, variant)) < limit, `${VOICE_LINES[call]![variant]}: ${Math.max(...seconds(call, variant))} s`);
+  }
+});
+
 test('o murmúrio do bolicho existe e é leve', () => {
   const file = new URL('ambiente-bar.mp3', dir);
   assert.ok(existsSync(file));

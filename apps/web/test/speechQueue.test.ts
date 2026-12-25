@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { portugueseVoices, SpeechQueue, type SpeechLine } from '../src/speechQueue.ts';
+import { brazilianVoices, SpeechQueue, type SpeechLine } from '../src/speechQueue.ts';
 
 function setup() {
   let time = 0;
@@ -76,8 +76,8 @@ test('seleção prioriza português brasileiro local e nunca escolhe outro idiom
     { name: 'Brasil online', lang: 'pt-BR', localService: false },
     { name: 'Brasil local', lang: 'pt_BR', localService: true },
   ];
-  assert.deepEqual(portugueseVoices(voices).map(v => v.name), ['Brasil local', 'Brasil online', 'Portugal']);
-  assert.equal(portugueseVoices([voices[0]!]).length, 0);
+  assert.deepEqual(brazilianVoices(voices).map(v => v.name), ['Brasil local', 'Brasil online']);
+  assert.equal(brazilianVoices([voices[0]!]).length, 0);
 });
 
 test('fim sem início é falha de reprodução, não confirmação de áudio', () => {

@@ -94,7 +94,7 @@ export function ControleSom() {
             <input type="range" min={0} max={1} step={0.05} value={voiceVolume} disabled={!voiceOn || !soundOn}
               onChange={e => setVoiceVolume(Number(e.currentTarget.value))} />
           </label>
-          <label>Voz em português
+          <label>Voz em português do Brasil
             <select value={voices.some(v => v.id === voiceId) ? voiceId : ''} onChange={e => setVoiceId(e.currentTarget.value)}>
               <option value="">Voz do jogo (local)</option>
               {voices.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
