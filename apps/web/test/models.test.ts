@@ -32,13 +32,16 @@ test('todos os personagens têm corpo e peças faciais articuladas no GLB entreg
   const document = JSON.parse(glb.subarray(20, 20 + length).toString('utf8'));
   const names = new Set(document.nodes.map((node: { name: string }) => node.name));
   for (const id of CHARACTER_IDS) {
-    for (const part of ['tronco', 'cabeca', 'olho_esq', 'olho_dir', 'sobrancelhas', 'boca', 'nariz', 'abertura', 'braco', 'coxa', 'canela']) {
+    for (const part of ['corpo', 'cabeca', 'nariz', 'olho_esq', 'olho_dir', 'iris_esq', 'iris_dir', 'sobr_esq', 'sobr_dir', 'palpebra_esq', 'palpebra_dir', 'palpebra_inf_esq', 'palpebra_inf_dir']) {
       assert.ok(names.has(`${id}_${part}`), `modelo ausente: ${id}_${part}`);
     }
+    // O esqueleto e a cinemática dos braços dependem destas medidas.
+    const { extras } = document.nodes.find((node: { name: string }) => node.name === `${id}_corpo`);
+    for (const key of ['ombro', 'quadril', 'cabeca']) assert.ok(extras?.[key] > 0, `medida ausente: ${id}.${key}`);
   }
 });
 
-test('o elenco mantém orçamento de geometria mesmo com os membros duplicados na cena', () => {
+test('o elenco mantém orçamento de geometria na cena', () => {
   const glb = readFileSync(new URL('../public/modelos/personagens.glb', import.meta.url));
   const doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8')) as {
     nodes: { name: string; mesh?: number }[];
@@ -54,10 +57,9 @@ test('o elenco mantém orçamento de geometria mesmo com os membros duplicados n
     let total = 0;
     for (const node of doc.nodes) {
       if (!node.name.startsWith(`${id}_`) || node.mesh === undefined) continue;
-      const limb = ['braco', 'coxa', 'canela'].includes(node.name.slice(id.length + 1));
-      total += triangles(node.mesh) * (limb ? 2 : 1);
+      total += triangles(node.mesh);
     }
-    assert.ok(total > 0 && total < 42_000, `${id} completo com ${total} triângulos`);
+    assert.ok(total > 0 && total < 32_000, `${id} completo com ${total} triângulos`);
   }
 });
 

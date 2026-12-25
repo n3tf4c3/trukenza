@@ -18,6 +18,7 @@ import { teamOfSeat } from '../game';
 import { RenderStats } from './RenderStats';
 import { AdaptiveResolution } from './AdaptiveResolution';
 import { Grounding } from './Grounding';
+import { Aconchego } from './Aconchego';
 import { useFinish } from './useFinish';
 import { BOLICHO_SHADOW } from './shadowBudget';
 
@@ -33,16 +34,16 @@ function FireLight() {
 
 /**
  * Luz do bolicho: o lampião sobre a mesa é a fonte principal (foco para baixo, com sombra macia, e um
- * pouco de luz para cima); um preenchimento frio separa os rostos; o fogo esquenta a frente.
+ * pouco de luz para cima); um preenchimento claro e morno abre os rostos; o fogo esquenta a frente.
  */
-function Lights({ high }: { high: boolean }) {
+export function Lights({ high }: { high: boolean }) {
   const target = useRef<THREE.Object3D>(new THREE.Object3D());
   // No gráfico baixo: preenchimento simples, sem sombra nem pós-processamento; mantém os rostos legíveis.
   // Automático e caprichado compartilham a iluminação e uma única sombra dinâmica.
   return (
     <>
-      <hemisphereLight args={['#e1ebff', '#8b7664', high ? 1.1 : 1.25]} />
-      <directionalLight position={[5, 4, 3]} intensity={1.15} color="#e2ecff" />
+      <hemisphereLight args={['#fff0dc', '#a8805a', high ? 1.45 : 1.6]} />
+      <directionalLight position={[5, 4, 3]} intensity={1.3} color="#ffeedd" />
       <primitive object={target.current} position={[0, 0, 0]} />
       <spotLight
         position={BOLICHO_SHADOW.position}
@@ -73,9 +74,9 @@ function Lights({ high }: { high: boolean }) {
 }
 
 /** Reflexos para vidro, metal e verniz, montados na própria cena (nenhuma imagem baixada). */
-function Reflections() {
+export function Reflections() {
   return (
-    <Environment resolution={64} frames={1} environmentIntensity={0.55}>
+    <Environment resolution={64} frames={1} environmentIntensity={0.65}>
       <color attach="background" args={['#1c120c']} />
       <Lightformer form="circle" intensity={4} color="#ffcf8a" position={[0, 2.6, 0]} scale={1.2} rotation-x={Math.PI / 2} />
       <Lightformer form="rect" intensity={2.5} color="#dfeaff" position={[6, 1.6, 0]} scale={[2, 1.2, 1]} rotation-y={-Math.PI / 2} />
@@ -213,11 +214,11 @@ export function MesaScene() {
         {import.meta.env.DEV && new URLSearchParams(location.search).has('perf') && <RenderStats />}
         <AdaptiveResolution quality={quality} />
         <color attach="background" args={[SKY_COLORS[scenery]]} />
-        <fog attach="fog" args={[indoor ? '#2a1a10' : SKY_COLORS[scenery], indoor ? 10 : 28, indoor ? 22 : 90]} />
+        <fog attach="fog" args={[indoor ? '#4a3020' : SKY_COLORS[scenery], indoor ? 10 : 28, indoor ? 22 : 90]} />
         {/* Luz e céu fora do Suspense: enquanto o cenário baixa, os personagens não ficam em silhueta. */}
         {indoor ? <Lights high={high} /> : <OutdoorLights key={scenery} scenery={scenery} high={high} />}
         <Suspense fallback={null}>
-          {indoor ? <>{high && <Reflections />}<Bolicho /><Atmosfera high={post} /></> : <Exterior scenery={scenery} />}
+          {indoor ? <>{high && <Reflections />}<Bolicho /><Aconchego /><Atmosfera high={post} /></> : <Exterior scenery={scenery} />}
         </Suspense>
         <Suspense fallback={null}>
           <Mesa post={post} />

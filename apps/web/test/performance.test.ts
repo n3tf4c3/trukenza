@@ -23,7 +23,7 @@ test('gestos retornam ao repouso sem saltos ou rotações acumuladas', () => {
     }
   }
   assert.notDeepEqual(gesturePose('quero', 0.5), gesturePose('recusa', 0.5));
-  assert.equal(gesturePose('jogar', 0.42).arm, 0.4, 'alcance mantido até a carta pousar');
+  assert.ok(gesturePose('jogar', 0.42).lean < -0.2, 'corpo debruçado até a carta pousar');
 });
 
 test('todo personagem tem registro vocal moderado, sem tom extremo', () => {

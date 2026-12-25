@@ -59,8 +59,8 @@ test('ações ociosas, pensar e gole começam e terminam no repouso, sem saltos'
   // O copo só passa para a mão quando ela já chegou até ele, e volta antes de soltar.
   assert.equal(idlePose('gole', GOLE_HELD[0]).cup, 1);
   assert.equal(idlePose('gole', GOLE_HELD[1]).cup, 1);
-  assert.equal(thinkingPose(0, 3).arm, 0);
-  assert.ok(thinkingPose(1, 3).arm > 1);
+  assert.ok(Object.values(thinkingPose(0, 3)).every((v) => Math.abs(v) < 1e-9));
+  assert.ok(thinkingPose(1, 3).lean < 0, 'quem pensa se debruça nas cartas');
   for (const c of CHARACTER_IDS) {
     for (let r = 0; r < 1; r += 0.05) assert.notEqual(pickIdle(c, false, r), 'leque', 'sem cartas não arruma o leque');
   }
